@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Сравнение сценариев · КОНТЕКСТ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">КОНТЕКСТ</a>
+    <a class="btn" href="/project.html">НОВЫЙ ПРОЕКТ</a>
+  </header>
+  <main>
+    <h2 style="margin-top:0">Сравнение сценариев</h2>
+    <p id="status" class="loading">Расчёт сценариев…</p>
+
+    <div id="content" style="display:none">
+      <div class="panel" id="recommendation"></div>
+
+      <div class="grid-3" id="scenarios"></div>
+
+      <h2>Накопительная стоимость владения</h2>
+      <div class="panel" id="chart"></div>
+      <ul class="explanation" id="break-even"></ul>
+
+      <h2>Матрица параметров</h2>
+      <div id="matrix"></div>
+
+      <p><a class="btn" id="report-link" style="padding:14px 24px; display:inline-block; margin-top:24px;">ОТКРЫТЬ ОТЧЁТ →</a></p>
+    </div>
+  </main>
+  <footer>КОНТЕКСТ · MVP-прототип</footer>
+  <script src="/js/scenarios.js"></script>
+</body>
+</html>

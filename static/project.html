@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Паспорт площадки · КОНТЕКСТ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">КОНТЕКСТ</a>
+    <a class="btn" href="/project.html">НОВЫЙ ПРОЕКТ</a>
+  </header>
+  <main>
+    <div id="form-panel" class="panel">
+      <h2 style="margin-top:0">Новый проект</h2>
+      <div class="grid-2">
+        <div>
+          <label>Название</label>
+          <input id="name" value="Демо-проект" />
+        </div>
+        <div>
+          <label>Площадь, м²</label>
+          <input id="area" type="number" value="1840" />
+        </div>
+        <div>
+          <label>Широта (lat)</label>
+          <input id="lat" type="number" step="0.0001" value="51.1694" />
+        </div>
+        <div>
+          <label>Долгота (lon)</label>
+          <input id="lon" type="number" step="0.0001" value="71.4491" />
+        </div>
+        <div>
+          <label>Бюджет, ₽</label>
+          <input id="budget" type="number" value="82000000" />
+        </div>
+        <div>
+          <label>Срок службы, лет</label>
+          <input id="service_life" type="number" value="30" />
+        </div>
+      </div>
+      <button class="primary" id="submit-btn">СГЕНЕРИРОВАТЬ ПАСПОРТ ПЛОЩАДКИ →</button>
+      <p id="status" class="loading" style="display:none"></p>
+    </div>
+
+    <div id="passport" style="display:none">
+      <h2>Паспорт площадки</h2>
+      <div class="panel">
+        <div class="grid-3">
+          <div><label>Климатическая зона (оценка)</label><div id="p-zone"></div></div>
+          <div><label>Градусо-сутки отопления</label><div id="p-hdd"></div></div>
+          <div><label>Циклы заморозки-оттепели</label><div id="p-freeze"></div></div>
+          <div><label>Глубина промерзания</label><div id="p-frost"></div></div>
+          <div><label>Ветровая нагрузка</label><div id="p-wind"></div></div>
+          <div><label>Снеговая нагрузка (оценка)</label><div id="p-snow"></div></div>
+        </div>
+      </div>
+      <div class="grid-2" id="factors"></div>
+      <p><a class="btn" id="to-scenarios" style="padding:14px 24px; display:inline-block; margin-top:24px;">СГЕНЕРИРОВАТЬ СЦЕНАРИИ →</a></p>
+    </div>
+  </main>
+  <footer>КОНТЕКСТ · MVP-прототип</footer>
+  <script src="/js/project.js"></script>
+</body>
+</html>
