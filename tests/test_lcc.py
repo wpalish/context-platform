@@ -6,6 +6,7 @@ from app.lcc import (
     construction_cost,
     envelope_u_value,
     find_break_even,
+    transmission_heat_loss_coefficient,
     replacement_events,
 )
 
@@ -13,14 +14,20 @@ ASTANA_HDD = 6000.0
 AREA = 1840.0
 
 
-def _cost(tier, r_wall, recovery, years=30, hdd=ASTANA_HDD):
-    return calculate_scenario_cost(tier, AREA, years, r_wall, recovery, hdd)
+from app.geometry import envelope_areas
+from app.materials import thermal_profile
+
+FLOORS = 4
+AREAS = envelope_areas(AREA, FLOORS)
+ASTANA_CLIMATE = {"temp_min": -33.4, "wind_max_ms": 14.7, "humidity_mean_pct": 65.0}
 
 
-# R values as produced by materials.thermal_profile for the Astana climate.
-ECONOMY = dict(tier="economy", r_wall=7.98, recovery=0.0)
-OPTIMAL = dict(tier="optimal", r_wall=5.25, recovery=0.65)
-PREMIUM = dict(tier="premium", r_wall=10.68, recovery=0.82)
+def _thermal(tier):
+    return thermal_profile(ASTANA_CLIMATE, tier)
+
+
+def _cost(tier, years=30, hdd=ASTANA_HDD):
+    return calculate_scenario_cost(tier, AREA, years, AREAS, _thermal(tier), hdd)
 
 
 def test_premium_construction_cost_higher_than_economy():
@@ -37,20 +44,38 @@ def test_zero_resistance_is_rejected():
 
 
 def test_heat_recovery_reduces_heating_demand():
-    without = annual_heating_kwh(AREA, ASTANA_HDD, 0.2, heat_recovery=0.0)
-    with_recovery = annual_heating_kwh(AREA, ASTANA_HDD, 0.2, heat_recovery=0.82)
+    thermal = _thermal("optimal")
+    without = annual_heating_kwh(AREAS, thermal, ASTANA_HDD, heat_recovery=0.0)
+    with_recovery = annual_heating_kwh(AREAS, thermal, ASTANA_HDD, heat_recovery=0.82)
     assert with_recovery < without
 
 
 def test_colder_climate_needs_more_heating():
-    mild = annual_heating_kwh(AREA, 2000, 0.2, 0.0)
-    harsh = annual_heating_kwh(AREA, 6000, 0.2, 0.0)
+    thermal = _thermal("optimal")
+    mild = annual_heating_kwh(AREAS, thermal, 2000, 0.0)
+    harsh = annual_heating_kwh(AREAS, thermal, 6000, 0.0)
     assert harsh > mild * 2.5
 
 
+def test_glazing_dominates_transmission_losses_in_economy_tier():
+    """Windows are an order of magnitude less resistant than the wall around
+    them, so they must not be averaged into a single envelope U."""
+    thermal = _thermal("economy")
+    window_au = AREAS["window_m2"] / thermal["r_window"]
+    wall_au = AREAS["wall_m2"] / thermal["r_wall"]
+    assert window_au > wall_au
+
+
+def test_transmission_coefficient_rejects_non_positive_resistance():
+    thermal = dict(_thermal("optimal"))
+    thermal["r_roof"] = 0
+    with pytest.raises(ValueError, match="r_roof"):
+        transmission_heat_loss_coefficient(AREAS, thermal)
+
+
 def test_premium_has_lowest_running_costs():
-    eco = _cost(**ECONOMY)
-    prem = _cost(**PREMIUM)
+    eco = _cost("economy")
+    prem = _cost("premium")
     assert prem["annual_heating_cost"] < eco["annual_heating_cost"]
     assert prem["annual_maintenance_cost"] < eco["annual_maintenance_cost"]
     assert prem["energy_class"] == "A+"
@@ -69,7 +94,7 @@ def test_replacement_exactly_at_horizon_is_excluded():
 
 
 def test_cumulative_series_is_monotonic_and_starts_at_capex():
-    result = _cost(**OPTIMAL)
+    result = _cost("optimal")
     series = result["cumulative"]
     assert series[0]["value"] == result["construction_cost"]
     assert series[-1]["year"] == 30
@@ -79,7 +104,7 @@ def test_cumulative_series_is_monotonic_and_starts_at_capex():
 
 
 def test_lcc_exceeds_construction_cost():
-    result = _cost(**OPTIMAL)
+    result = _cost("optimal")
     assert result["lcc"] > result["construction_cost"]
 
 
@@ -88,8 +113,8 @@ def test_cost_scales_linearly_with_area():
 
 
 def test_longer_horizon_raises_lcc():
-    short = _cost(**OPTIMAL, years=10)
-    long = _cost(**OPTIMAL, years=50)
+    short = _cost("optimal", years=10)
+    long = _cost("optimal", years=50)
     assert long["lcc"] > short["lcc"]
 
 

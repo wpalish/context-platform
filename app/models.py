@@ -8,6 +8,7 @@ class ProjectCreate(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     area_m2: float = Field(gt=0)
+    floors: int = Field(default=4, ge=1, le=50)
     budget: float = Field(gt=0)
     service_life_years: int = Field(default=30, gt=0)
 

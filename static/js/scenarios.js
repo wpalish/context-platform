@@ -66,9 +66,18 @@ function renderCards(data) {
         ${s.label.toUpperCase()}${s.tier === data.recommended_tier ? ' <span class="pick-tag">· выбор системы</span>' : ""}
       </header>
 
-      <span class="badge ${s.fits_budget ? "norm" : "critical"}">
-        ${s.fits_budget ? "В бюджете" : "Выше бюджета"}
-      </span>
+      <div class="badge-row">
+        <span class="badge ${s.fits_budget ? "norm" : "critical"}">
+          ${s.fits_budget ? "В бюджете" : "Выше бюджета"}
+        </span>
+        <span class="badge ${s.compliance_summary.failed ? "critical" : "norm"}">
+          ${
+            s.compliance_summary.failed
+              ? `Нарушений: ${s.compliance_summary.failed}`
+              : "Нормы пройдены"
+          }
+        </span>
+      </div>
 
       <div class="metric lead-metric">
         <span class="label">Стоимость владения · ${s.horizon_years} лет</span>

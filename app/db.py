@@ -13,6 +13,13 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+def _add_column_if_missing(conn, table: str, column: str, definition: str) -> None:
+    """Bring an existing database forward without dropping stored projects."""
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+    if column not in existing:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
 def init_db() -> None:
     conn = get_connection()
     conn.execute(
@@ -23,11 +30,13 @@ def init_db() -> None:
             lat REAL NOT NULL,
             lon REAL NOT NULL,
             area_m2 REAL NOT NULL,
+            floors INTEGER NOT NULL DEFAULT 4,
             budget REAL NOT NULL,
             service_life_years INTEGER NOT NULL
         )
         """
     )
+    _add_column_if_missing(conn, "projects", "floors", "INTEGER NOT NULL DEFAULT 4")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS climate_cache (
@@ -45,8 +54,8 @@ def insert_project(data: dict) -> int:
     conn = get_connection()
     cur = conn.execute(
         """
-        INSERT INTO projects (name, lat, lon, area_m2, budget, service_life_years)
-        VALUES (:name, :lat, :lon, :area_m2, :budget, :service_life_years)
+        INSERT INTO projects (name, lat, lon, area_m2, floors, budget, service_life_years)
+        VALUES (:name, :lat, :lon, :area_m2, :floors, :budget, :service_life_years)
         """,
         data,
     )

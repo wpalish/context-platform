@@ -632,6 +632,8 @@ table.mini td:last-child { text-align: right; color: var(--ink-1); }
 
 .badge.muted { color: var(--ink-3); background: var(--surface-2); }
 
+.badge-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
 #compliance {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

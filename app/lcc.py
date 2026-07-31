@@ -4,8 +4,6 @@ from dataclasses import dataclass
 
 ENERGY_PRICE_RUB_PER_KWH = 3.0
 AIR_CHANGES_PER_HOUR = 0.5
-CEILING_HEIGHT_M = 3.0
-ENVELOPE_TO_FLOOR_RATIO = 1.15
 VENT_HEAT_CAPACITY = 0.34  # Wh/(m3*K) for air
 
 TIER_ENERGY_CLASS = {"economy": "C", "optimal": "B", "premium": "A+"}
@@ -59,24 +57,42 @@ def envelope_u_value(r_wall: float) -> float:
     return 1 / r_wall
 
 
-def annual_heating_kwh(
-    area_m2: float, hdd: float, u_value: float, heat_recovery: float
-) -> float:
-    """Transmission losses through the envelope plus ventilation losses."""
-    envelope_area = area_m2 * ENVELOPE_TO_FLOOR_RATIO
-    q_envelope = envelope_area * u_value * hdd * 24 / 1000
+def transmission_heat_loss_coefficient(areas: dict, thermal: dict) -> float:
+    """Σ(A·U) over the envelope, W/K.
 
-    volume = area_m2 * CEILING_HEIGHT_M
+    Elements are summed separately because glazing is roughly an order of
+    magnitude less resistant than the wall it sits in; averaging them into a
+    single wall U understates losses badly.
+    """
+    pairs = (
+        ("wall_m2", "r_wall"),
+        ("window_m2", "r_window"),
+        ("roof_m2", "r_roof"),
+        ("floor_m2", "r_floor"),
+    )
+    total = 0.0
+    for area_key, r_key in pairs:
+        r_value = thermal[r_key]
+        if r_value <= 0:
+            raise ValueError(f"{r_key} must be positive")
+        total += areas[area_key] / r_value
+    return total
+
+
+def annual_heating_kwh(areas: dict, thermal: dict, hdd: float, heat_recovery: float) -> float:
+    """Transmission losses through the envelope plus ventilation losses."""
+    q_transmission = transmission_heat_loss_coefficient(areas, thermal) * hdd * 24 / 1000
+
     q_ventilation = (
         VENT_HEAT_CAPACITY
         * AIR_CHANGES_PER_HOUR
-        * volume
+        * areas["volume_m3"]
         * hdd
         * 24
         / 1000
         * (1 - heat_recovery)
     )
-    return q_envelope + q_ventilation
+    return q_transmission + q_ventilation
 
 
 def construction_cost(tier: str, area_m2: float) -> float:
@@ -104,12 +120,12 @@ def calculate_scenario_cost(
     tier: str,
     area_m2: float,
     horizon_years: int,
-    r_wall: float,
-    heat_recovery: float,
+    areas: dict,
+    thermal: dict,
     hdd: float,
 ) -> dict:
-    u_value = envelope_u_value(r_wall)
-    heating_kwh = annual_heating_kwh(area_m2, hdd, u_value, heat_recovery)
+    u_value = envelope_u_value(thermal["r_wall"])
+    heating_kwh = annual_heating_kwh(areas, thermal, hdd, thermal["heat_recovery"])
     annual_heating_cost = heating_kwh * ENERGY_PRICE_RUB_PER_KWH
     annual_maintenance_cost = TIER_MAINTENANCE_RUB_M2_YEAR[tier] * area_m2
 

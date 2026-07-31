@@ -52,7 +52,7 @@ function render(report) {
     <h1>${esc(project.name)}</h1>
     <p class="meta">
       ${project.lat.toFixed(4)}, ${project.lon.toFixed(4)} ·
-      ${num(project.area_m2)} м² ·
+      ${num(project.area_m2)} м² · ${project.floors} эт. ·
       бюджет ${mln(project.budget)} млн ₽ ·
       горизонт ${project.service_life_years} лет ·
       сформировано ${date}

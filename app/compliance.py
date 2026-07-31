@@ -135,11 +135,24 @@ def run_checks(climate: dict, thermal: dict, foundation_kind: str, foundation_la
             gsop=gsop,
             detail=f"Принято остекление: {thermal['window_spec']}.",
         ),
-        _not_evaluated(
-            "THR-03",
-            "Сопротивление теплопередаче покрытия",
-            SOURCE_THERMAL,
-            "Толщина утепления покрытия не моделируется — проверка невозможна без узла кровли.",
+        _thermal_check(
+            code="THR-03",
+            title="Сопротивление теплопередаче покрытия",
+            element="roof",
+            actual=thermal["r_roof"],
+            gsop=gsop,
+            detail=(
+                f"Утепление покрытия: {thermal['roof_insulation_name']} "
+                f"{thermal['roof_insulation_mm']} мм по несущему настилу."
+            ),
+        ),
+        _thermal_check(
+            code="THR-04",
+            title="Сопротивление теплопередаче перекрытия по грунту",
+            element="floor",
+            actual=thermal["r_floor"],
+            gsop=gsop,
+            detail=f"Утепление пола: экструдированный пенополистирол {thermal['floor_insulation_mm']} мм.",
         ),
         _foundation_check(
             foundation_kind, foundation_label, frost_depth_m(climate["temp_min"])

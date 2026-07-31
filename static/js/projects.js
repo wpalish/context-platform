@@ -24,6 +24,7 @@ async function load() {
             <th scope="col">Название</th>
             <th scope="col">Координаты</th>
             <th scope="col" class="num">Площадь, м²</th>
+            <th scope="col" class="num">Этажей</th>
             <th scope="col" class="num">Бюджет, млн ₽</th>
             <th scope="col" class="num">Срок, лет</th>
             <th scope="col">Расчёты</th>
@@ -38,6 +39,7 @@ async function load() {
               <td><span class="row-label">${escapeHtml(p.name)}</span></td>
               <td class="mono">${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</td>
               <td class="num mono">${num(p.area_m2)}</td>
+              <td class="num mono">${p.floors}</td>
               <td class="num mono">${mln(p.budget)}</td>
               <td class="num mono">${p.service_life_years}</td>
               <td>

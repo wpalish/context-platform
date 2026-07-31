@@ -27,6 +27,7 @@ form.addEventListener("submit", async (event) => {
     lat: parseFloat(document.getElementById("lat").value),
     lon: parseFloat(document.getElementById("lon").value),
     area_m2: parseFloat(document.getElementById("area").value),
+    floors: parseInt(document.getElementById("floors").value, 10),
     budget: parseFloat(document.getElementById("budget").value),
     service_life_years: parseInt(document.getElementById("service_life").value, 10),
   };
@@ -71,7 +72,7 @@ form.addEventListener("submit", async (event) => {
 function renderPassport(passport) {
   const p = passport.project;
   document.getElementById("passport-sub").textContent =
-    `«${p.name}» · ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${num(p.area_m2)} м² · горизонт ${p.service_life_years} лет`;
+    `«${p.name}» · ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${num(p.area_m2)} м² · ${p.floors} эт. · горизонт ${p.service_life_years} лет`;
 
   document.getElementById("p-zone").textContent = passport.climate_zone_estimate;
   document.getElementById("p-hdd").innerHTML = withUnit(num(passport.heating_degree_days), " °C·сут");

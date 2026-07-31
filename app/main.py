@@ -14,6 +14,7 @@ from app.climate import (
     wind_load_kpa,
 )
 from app.compliance import run_checks, summarize
+from app.geometry import envelope_areas
 from app.lcc import calculate_scenario_cost, find_break_even
 from app.materials import (
     FOUNDATION_LABELS,
@@ -147,6 +148,7 @@ def _build_passport(row: dict, climate: dict) -> Passport:
 def _build_scenarios(row: dict, climate: dict) -> ScenariosResponse:
     horizon = row["service_life_years"]
     budget = row["budget"]
+    areas = envelope_areas(row["area_m2"], row["floors"])
     scenarios: list[Scenario] = []
 
     for tier in TIERS:
@@ -156,8 +158,8 @@ def _build_scenarios(row: dict, climate: dict) -> ScenariosResponse:
             tier=tier,
             area_m2=row["area_m2"],
             horizon_years=horizon,
-            r_wall=thermal["r_wall"],
-            heat_recovery=thermal["heat_recovery"],
+            areas=areas,
+            thermal=thermal,
             hdd=climate["heating_degree_days"],
         )
         fits_budget = cost["construction_cost"] <= budget
@@ -210,21 +212,35 @@ def _build_scenarios(row: dict, climate: dict) -> ScenariosResponse:
 
 
 def _recommend(scenarios: list[Scenario], budget: float, horizon: int) -> tuple[str, str]:
-    """Lowest life-cycle cost among scenarios that fit the budget."""
-    affordable = [s for s in scenarios if s.fits_budget]
-    pool = affordable or scenarios
-    best = min(pool, key=lambda s: s.lcc)
+    """Cheapest to own among scenarios that are both compliant and affordable.
 
-    if not affordable:
-        cheapest = min(scenarios, key=lambda s: s.construction_cost)
+    Compliance filters before cost: recommending a design that violates a
+    thermal requirement because it is cheap would invert the point of the tool.
+    """
+    compliant = [s for s in scenarios if s.compliance_summary.failed == 0]
+    affordable = [s for s in compliant if s.fits_budget]
+
+    if affordable:
+        best = min(affordable, key=lambda s: s.lcc)
         return best.tier, (
-            f"Ни один сценарий не укладывается в бюджет {budget / 1e6:.0f} млн ₽ — "
-            f"минимальная стоимость строительства {cheapest.construction_cost / 1e6:.0f} млн ₽. "
-            f"Показан вариант с наименьшей стоимостью владения за {horizon} лет."
+            f"Наименьшая стоимость владения за {horizon} лет ({best.lcc / 1e6:.0f} млн ₽) "
+            f"среди сценариев, которые проходят проверенные нормативы и укладываются "
+            f"в бюджет {budget / 1e6:.0f} млн ₽."
         )
+
+    if compliant:
+        best = min(compliant, key=lambda s: s.lcc)
+        cheapest = min(compliant, key=lambda s: s.construction_cost)
+        return best.tier, (
+            f"Ни один нормативно проходящий сценарий не укладывается в бюджет "
+            f"{budget / 1e6:.0f} млн ₽ — минимум {cheapest.construction_cost / 1e6:.0f} млн ₽ "
+            f"на строительство. Бюджет требует пересмотра."
+        )
+
+    best = min(scenarios, key=lambda s: s.lcc)
     return best.tier, (
-        f"Наименьшая стоимость владения за {horizon} лет ({best.lcc / 1e6:.0f} млн ₽) "
-        f"среди сценариев, укладывающихся в бюджет {budget / 1e6:.0f} млн ₽."
+        "Ни один сценарий не проходит проверенные нормативы — показан вариант с наименьшей "
+        "стоимостью владения, но его конструкции требуют доработки до нормативных требований."
     )
 
 
@@ -289,4 +305,18 @@ def get_report(project_id: int) -> Report:
     )
 
 
-app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+class RevalidatingStaticFiles(StaticFiles):
+    """Assets are not fingerprinted, so a filename alone cannot signal a change.
+
+    Without this a browser keeps running the previously cached script after a
+    deploy — the page loads, no error appears, and the behaviour is silently
+    stale. Revalidation costs one conditional request per asset.
+    """
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return response
+
+
+app.mount("/", RevalidatingStaticFiles(directory=STATIC_DIR, html=True), name="static")

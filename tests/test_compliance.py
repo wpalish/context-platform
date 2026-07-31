@@ -137,7 +137,7 @@ def test_foundation_verdict_keys_off_kind_not_label():
 def test_unmodelled_requirements_are_not_evaluated_rather_than_passed():
     """A fabricated pass on life-safety requirements is worse than no answer."""
     checks = _checks(ASTANA, "optimal")
-    for code in ("FIR-01", "FIR-02", "SAN-01", "ACC-01", "THR-03"):
+    for code in ("FIR-01", "FIR-02", "SAN-01", "ACC-01"):
         assert checks[code].status == NOT_EVALUATED, f"{code} must not claim a verdict"
 
 
@@ -171,8 +171,20 @@ def test_summary_counts_add_up_to_total():
 def test_not_evaluated_does_not_count_as_passed():
     checks = list(_checks(ASTANA, "premium").values())
     s = summarize(checks)
-    assert s["not_evaluated"] >= 5
+    assert s["not_evaluated"] >= 4
     assert s["passed"] < s["total"]
+
+
+def test_roof_and_floor_are_now_actually_evaluated():
+    """Both were NOT_EVALUATED until the build-ups were modelled."""
+    checks = _checks(ASTANA, "optimal")
+    assert checks["THR-03"].status in (PASS, FAIL)
+    assert checks["THR-04"].status in (PASS, FAIL)
+
+
+def test_thin_floor_insulation_fails_in_cold_climate():
+    """Economy floor build-up does not meet the requirement at high ГСОП."""
+    assert _checks(ASTANA, "economy")["THR-04"].status == FAIL
 
 
 def test_clean_run_with_gaps_is_partial_not_pass():

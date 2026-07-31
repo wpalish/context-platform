@@ -7,6 +7,14 @@ TIER_LABELS = {"economy": "Эконом", "optimal": "Оптимальный", "
 
 LAMBDA_MINERAL_WOOL = 0.04
 LAMBDA_PIR = 0.023
+LAMBDA_XPS = 0.032
+
+# Roof and floor requirements are stricter than walls, so their build-ups are
+# specified separately rather than inheriting the wall insulation thickness.
+TIER_ROOF_INSULATION_MM = {"economy": 200, "optimal": 250, "premium": 200}
+TIER_FLOOR_INSULATION_MM = {"economy": 100, "optimal": 150, "premium": 200}
+# Structural deck resistance (reinforced concrete slab plus screed).
+DECK_R = 0.15
 
 # Combined internal/external surface film resistance, m²·K/W.
 SURFACE_RESISTANCE = 0.15
@@ -167,6 +175,13 @@ def thermal_profile(climate: dict, tier: str) -> dict:
     r_structure = TIER_STRUCTURE_R[tier]
     window_spec, r_window = _window(climate["temp_min"], tier)
 
+    roof_mm = TIER_ROOF_INSULATION_MM[tier]
+    roof_lambda = LAMBDA_PIR if tier == "premium" else LAMBDA_MINERAL_WOOL
+    r_roof = (roof_mm / 1000) / roof_lambda + DECK_R + SURFACE_RESISTANCE
+
+    floor_mm = TIER_FLOOR_INSULATION_MM[tier]
+    r_floor = (floor_mm / 1000) / LAMBDA_XPS + DECK_R + SURFACE_RESISTANCE
+
     return {
         "insulation_mm": insulation_mm,
         "insulation_name": insulation_name,
@@ -177,6 +192,11 @@ def thermal_profile(climate: dict, tier: str) -> dict:
         "r_wall": round(r_structure + r_insulation + SURFACE_RESISTANCE, 3),
         "r_window": r_window,
         "window_spec": window_spec,
+        "roof_insulation_mm": roof_mm,
+        "roof_insulation_name": "PIR-плита" if tier == "premium" else "Минеральная вата",
+        "r_roof": round(r_roof, 3),
+        "floor_insulation_mm": floor_mm,
+        "r_floor": round(r_floor, 3),
     }
 
 
