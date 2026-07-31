@@ -1,25 +1,43 @@
+const form = document.getElementById("project-form");
 const submitBtn = document.getElementById("submit-btn");
 const statusEl = document.getElementById("status");
 const passportEl = document.getElementById("passport");
 const toScenarios = document.getElementById("to-scenarios");
 
-const SEVERITY_LABEL = { norm: "НОРМА", attention: "ВНИМАНИЕ", critical: "КРИТИЧНО" };
+const SEVERITY_LABEL = { norm: "Норма", attention: "Внимание", critical: "Критично" };
+
+const num = (n) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 
 function setStatus(text, isError = false) {
-  statusEl.style.display = text ? "block" : "none";
+  statusEl.hidden = !text;
   statusEl.textContent = text;
-  statusEl.className = isError ? "error" : "loading";
+  statusEl.className = isError ? "status error" : "status";
 }
 
-submitBtn.addEventListener("click", async () => {
+/** Split "14.7 м/с" into value + unit so the unit can be de-emphasised. */
+function withUnit(value, unit) {
+  return `${value}<span class="unit">${unit}</span>`;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
   const payload = {
-    name: document.getElementById("name").value,
+    name: document.getElementById("name").value.trim() || "Без названия",
     lat: parseFloat(document.getElementById("lat").value),
     lon: parseFloat(document.getElementById("lon").value),
     area_m2: parseFloat(document.getElementById("area").value),
     budget: parseFloat(document.getElementById("budget").value),
     service_life_years: parseInt(document.getElementById("service_life").value, 10),
   };
+
+  const invalid = Object.entries(payload).find(
+    ([, v]) => typeof v === "number" && !Number.isFinite(v)
+  );
+  if (invalid) {
+    setStatus("Проверьте числовые поля — есть незаполненные значения.", true);
+    return;
+  }
 
   submitBtn.disabled = true;
   setStatus("Создание проекта…");
@@ -30,18 +48,17 @@ submitBtn.addEventListener("click", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!projectResp.ok) throw new Error(`Ошибка создания проекта (${projectResp.status})`);
+    if (!projectResp.ok) throw new Error(`Не удалось создать проект (${projectResp.status})`);
     const project = await projectResp.json();
 
     setStatus("Загрузка климатических данных…");
     const passportResp = await fetch(`/api/projects/${project.id}/passport`);
     if (!passportResp.ok) {
       const err = await passportResp.json().catch(() => ({}));
-      throw new Error(err.detail || `Ошибка загрузки паспорта (${passportResp.status})`);
+      throw new Error(err.detail || `Не удалось собрать паспорт (${passportResp.status})`);
     }
-    const passport = await passportResp.json();
 
-    renderPassport(passport);
+    renderPassport(await passportResp.json());
     toScenarios.href = `/scenarios.html?project_id=${project.id}`;
     setStatus("");
   } catch (err) {
@@ -52,27 +69,29 @@ submitBtn.addEventListener("click", async () => {
 });
 
 function renderPassport(passport) {
+  const p = passport.project;
+  document.getElementById("passport-sub").textContent =
+    `«${p.name}» · ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${num(p.area_m2)} м² · горизонт ${p.service_life_years} лет`;
+
   document.getElementById("p-zone").textContent = passport.climate_zone_estimate;
-  document.getElementById("p-hdd").textContent = `${Math.round(passport.heating_degree_days)} °C·сут`;
-  document.getElementById("p-freeze").textContent = `${passport.freeze_thaw_cycles} циклов/год`;
-  document.getElementById("p-frost").textContent = `${passport.frost_depth_m} м`;
-  document.getElementById("p-wind").textContent = `${passport.wind_load_kpa} кПа`;
-  document.getElementById("p-snow").textContent = `${passport.snow_load_kpa} кПа`;
+  document.getElementById("p-hdd").innerHTML = withUnit(num(passport.heating_degree_days), " °C·сут");
+  document.getElementById("p-freeze").innerHTML = withUnit(passport.freeze_thaw_cycles, " циклов/год");
+  document.getElementById("p-frost").innerHTML = withUnit(passport.frost_depth_m, " м");
+  document.getElementById("p-wind").innerHTML = withUnit(passport.wind_load_kpa, " кПа");
+  document.getElementById("p-snow").innerHTML = withUnit(passport.snow_load_kpa, " кПа");
 
-  const factorsEl = document.getElementById("factors");
-  factorsEl.innerHTML = "";
-  passport.factors.forEach((f) => {
-    const div = document.createElement("div");
-    div.className = "factor";
-    div.innerHTML = `
-      <div class="severity ${f.severity}">${SEVERITY_LABEL[f.severity] || f.severity}</div>
-      <div class="label">${f.label}</div>
-      <div class="value">${f.value}</div>
-      <div class="note">${f.note}</div>
-    `;
-    factorsEl.appendChild(div);
-  });
+  document.getElementById("factors").innerHTML = passport.factors
+    .map(
+      (f) => `
+      <article class="factor" data-severity="${f.severity}">
+        <span class="badge ${f.severity}">${SEVERITY_LABEL[f.severity] || f.severity}</span>
+        <span class="label">${f.label}</span>
+        <span class="value">${f.value}</span>
+        <p class="note">${f.note}</p>
+      </article>`
+    )
+    .join("");
 
-  passportEl.style.display = "block";
-  passportEl.scrollIntoView({ behavior: "smooth" });
+  passportEl.hidden = false;
+  passportEl.scrollIntoView({ behavior: "smooth", block: "start" });
 }

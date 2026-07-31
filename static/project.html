@@ -7,60 +7,112 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header>
-    <a class="logo" href="/">КОНТЕКСТ</a>
-    <a class="btn" href="/project.html">НОВЫЙ ПРОЕКТ</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/">КОНТЕКСТ</a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="/">Обзор</a>
+        <a class="nav-link-optional" href="/projects.html">Проекты</a>
+        <a href="/project.html" aria-current="page">Новый проект</a>
+      </nav>
+    </div>
   </header>
-  <main>
-    <div id="form-panel" class="panel">
-      <h2 style="margin-top:0">Новый проект</h2>
-      <div class="grid-2">
-        <div>
-          <label>Название</label>
-          <input id="name" value="Демо-проект" />
-        </div>
-        <div>
-          <label>Площадь, м²</label>
-          <input id="area" type="number" value="1840" />
-        </div>
-        <div>
-          <label>Широта (lat)</label>
-          <input id="lat" type="number" step="0.0001" value="51.1694" />
-        </div>
-        <div>
-          <label>Долгота (lon)</label>
-          <input id="lon" type="number" step="0.0001" value="71.4491" />
-        </div>
-        <div>
-          <label>Бюджет, ₽</label>
-          <input id="budget" type="number" value="82000000" />
-        </div>
-        <div>
-          <label>Срок службы, лет</label>
-          <input id="service_life" type="number" value="30" />
-        </div>
-      </div>
-      <button class="primary" id="submit-btn">СГЕНЕРИРОВАТЬ ПАСПОРТ ПЛОЩАДКИ →</button>
-      <p id="status" class="loading" style="display:none"></p>
-    </div>
 
-    <div id="passport" style="display:none">
-      <h2>Паспорт площадки</h2>
-      <div class="panel">
-        <div class="grid-3">
-          <div><label>Климатическая зона (оценка)</label><div id="p-zone"></div></div>
-          <div><label>Градусо-сутки отопления</label><div id="p-hdd"></div></div>
-          <div><label>Циклы заморозки-оттепели</label><div id="p-freeze"></div></div>
-          <div><label>Глубина промерзания</label><div id="p-frost"></div></div>
-          <div><label>Ветровая нагрузка</label><div id="p-wind"></div></div>
-          <div><label>Снеговая нагрузка (оценка)</label><div id="p-snow"></div></div>
+  <main class="page">
+    <section aria-labelledby="form-heading">
+      <div class="section-head">
+        <p class="eyebrow">Шаг 01</p>
+        <h2 id="form-heading">Параметры объекта</h2>
+        <p class="sub">Координаты определяют климат площадки. Бюджет и срок службы задают рамки отбора сценариев.</p>
+      </div>
+
+      <form class="panel" id="project-form" novalidate>
+        <div class="field-grid">
+          <div class="field">
+            <label for="name">Название</label>
+            <input id="name" name="name" value="Демо-проект" required />
+          </div>
+          <div class="field">
+            <label for="area">Площадь, м²</label>
+            <input id="area" name="area" type="number" min="1" step="1" value="1840" required />
+          </div>
+          <div class="field">
+            <label for="lat">Широта</label>
+            <input id="lat" name="lat" type="number" min="-90" max="90" step="0.0001" value="51.1694" required />
+          </div>
+          <div class="field">
+            <label for="lon">Долгота</label>
+            <input id="lon" name="lon" type="number" min="-180" max="180" step="0.0001" value="71.4491" required />
+          </div>
+          <div class="field">
+            <label for="budget">Бюджет, ₽</label>
+            <input id="budget" name="budget" type="number" min="1" step="1000000" value="82000000" required />
+          </div>
+          <div class="field">
+            <label for="service_life">Срок службы, лет</label>
+            <input id="service_life" name="service_life" type="number" min="1" max="100" step="1" value="30" required />
+          </div>
+        </div>
+
+        <div class="form-foot">
+          <button class="btn" id="submit-btn" type="submit">
+            Собрать паспорт площадки <span class="arrow">→</span>
+          </button>
+          <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </form>
+    </section>
+
+    <section id="passport" aria-labelledby="passport-heading" hidden>
+      <div class="section-head">
+        <p class="eyebrow">Шаг 02</p>
+        <h2 id="passport-heading">Паспорт площадки</h2>
+        <p class="sub" id="passport-sub"></p>
+      </div>
+
+      <div class="readout-grid">
+        <div class="readout">
+          <span class="label">Климатическая зона</span>
+          <span class="value" id="p-zone"></span>
+        </div>
+        <div class="readout">
+          <span class="label">Градусо-сутки отопления</span>
+          <span class="value" id="p-hdd"></span>
+        </div>
+        <div class="readout">
+          <span class="label">Циклы заморозки-оттепели</span>
+          <span class="value" id="p-freeze"></span>
+        </div>
+        <div class="readout">
+          <span class="label">Глубина промерзания</span>
+          <span class="value" id="p-frost"></span>
+        </div>
+        <div class="readout">
+          <span class="label">Ветровая нагрузка</span>
+          <span class="value" id="p-wind"></span>
+        </div>
+        <div class="readout">
+          <span class="label">Снеговая нагрузка</span>
+          <span class="value" id="p-snow"></span>
         </div>
       </div>
-      <div class="grid-2" id="factors"></div>
-      <p><a class="btn" id="to-scenarios" style="padding:14px 24px; display:inline-block; margin-top:24px;">СГЕНЕРИРОВАТЬ СЦЕНАРИИ →</a></p>
-    </div>
+
+      <h3 class="eyebrow" style="margin-top: var(--space-6)">Факторы среды</h3>
+      <div class="factor-grid" id="factors" style="margin-top: var(--space-3)"></div>
+
+      <div class="form-foot">
+        <a class="btn" id="to-scenarios" href="#">Сгенерировать сценарии <span class="arrow">→</span></a>
+      </div>
+    </section>
   </main>
-  <footer>КОНТЕКСТ · MVP-прототип</footer>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>КОНТЕКСТ</span>
+      <span>MVP-прототип</span>
+    </div>
+  </footer>
+
   <script src="/js/project.js"></script>
 </body>
 </html>

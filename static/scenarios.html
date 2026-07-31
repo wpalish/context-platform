@@ -7,30 +7,72 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header>
-    <a class="logo" href="/">КОНТЕКСТ</a>
-    <a class="btn" href="/project.html">НОВЫЙ ПРОЕКТ</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/">КОНТЕКСТ</a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="/">Обзор</a>
+        <a class="nav-link-optional" href="/projects.html">Проекты</a>
+        <a href="/project.html">Новый проект</a>
+      </nav>
+    </div>
   </header>
-  <main>
-    <h2 style="margin-top:0">Сравнение сценариев</h2>
-    <p id="status" class="loading">Расчёт сценариев…</p>
 
-    <div id="content" style="display:none">
-      <div class="panel" id="recommendation"></div>
+  <main class="page">
+    <p class="status" id="status" role="status" aria-live="polite">Расчёт сценариев…</p>
 
-      <div class="grid-3" id="scenarios"></div>
+    <div id="content" hidden>
+      <section aria-labelledby="rec-heading">
+        <div class="section-head">
+          <p class="eyebrow">Шаг 03</p>
+          <h2 id="rec-heading">Сравнение сценариев</h2>
+          <p class="sub" id="project-sub"></p>
+        </div>
+        <div class="recommendation" id="recommendation"></div>
+      </section>
 
-      <h2>Накопительная стоимость владения</h2>
-      <div class="panel" id="chart"></div>
-      <ul class="explanation" id="break-even"></ul>
+      <section aria-labelledby="cards-heading">
+        <div class="section-head">
+          <p class="eyebrow">Варианты</p>
+          <h2 id="cards-heading">Три конструктивных решения</h2>
+        </div>
+        <div class="scenario-grid" id="scenarios"></div>
+      </section>
 
-      <h2>Матрица параметров</h2>
-      <div id="matrix"></div>
+      <section aria-labelledby="chart-heading">
+        <div class="section-head">
+          <p class="eyebrow">Стоимость владения</p>
+          <h2 id="chart-heading">Накопленные затраты</h2>
+          <p class="sub">
+            Ступени на кривых — замены компонентов по истечении их срока службы.
+            Окупаемость засчитывается только там, где пересечение сохраняется до конца горизонта.
+          </p>
+        </div>
+        <div class="chart-frame" id="chart"></div>
+        <ul class="explanation" id="break-even" style="margin-top: var(--space-4)"></ul>
+      </section>
 
-      <p><a class="btn" id="report-link" style="padding:14px 24px; display:inline-block; margin-top:24px;">ОТКРЫТЬ ОТЧЁТ →</a></p>
+      <section aria-labelledby="matrix-heading">
+        <div class="section-head">
+          <p class="eyebrow">Спецификация</p>
+          <h2 id="matrix-heading">Матрица параметров</h2>
+        </div>
+        <div class="table-scroll" id="matrix"></div>
+        <div class="form-foot">
+          <a class="btn" id="report-link" href="#">Открыть пояснительную записку <span class="arrow">→</span></a>
+          <a class="btn btn-ghost" href="/project.html">Новый расчёт</a>
+        </div>
+      </section>
     </div>
   </main>
-  <footer>КОНТЕКСТ · MVP-прототип</footer>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>КОНТЕКСТ</span>
+      <span>MVP-прототип</span>
+    </div>
+  </footer>
+
   <script src="/js/scenarios.js"></script>
 </body>
 </html>

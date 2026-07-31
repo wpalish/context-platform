@@ -4,55 +4,128 @@
   <meta charset="utf-8" />
   <title>КОНТЕКСТ — проектирование на основе данных</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Система принятия проектных решений на основе климатических данных, подбора материалов и стоимости жизненного цикла здания." />
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <header>
-    <a class="logo" href="/">КОНТЕКСТ</a>
-    <a class="btn" href="/project.html">НОВЫЙ ПРОЕКТ</a>
-  </header>
-  <main>
-    <div class="tag">MVP ENGINE — КЛИМАТ + МАТЕРИАЛЫ + СТОИМОСТЬ</div>
-    <h1>Обоснованная архитектура.</h1>
-    <p class="lead">
-      Система принятия проектных решений на основе реальных климатических данных.
-      Введите координаты участка — получите паспорт площадки и три сценария
-      (Эконом / Оптимальный / Премиум) с расчётом стоимости жизненного цикла (LCC).
-    </p>
-    <p><a class="btn" href="/project.html" style="padding:14px 24px;">ЗАПУСТИТЬ АНАЛИЗ →</a></p>
-
-    <h2>Как это работает</h2>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="tag">STEP 01</div>
-        <strong>Паспорт площадки</strong>
-        <p style="color:var(--text-dim)">Климатические данные по координатам (Open-Meteo): температура, ветер, влажность, осадки.</p>
-      </div>
-      <div class="panel">
-        <div class="tag">STEP 02</div>
-        <strong>Подбор материалов</strong>
-        <p style="color:var(--text-dim)">Стены, утеплитель, окна и фасад подбираются по климатическим порогам для каждого сценария.</p>
-      </div>
-      <div class="panel">
-        <div class="tag">STEP 03</div>
-        <strong>Расчёт LCC</strong>
-        <p style="color:var(--text-dim)">Стоимость строительства + эксплуатация за весь срок службы.</p>
-      </div>
-      <div class="panel">
-        <div class="tag">STEP 04</div>
-        <strong>Три сценария</strong>
-        <p style="color:var(--text-dim)">Эконом / Оптимальный / Премиум — с явным объяснением каждого решения.</p>
-      </div>
+  <header class="site-header">
+    <div class="inner">
+      <a class="logo" href="/">КОНТЕКСТ</a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a href="/" aria-current="page">Обзор</a>
+        <a class="nav-link-optional" href="/projects.html">Проекты</a>
+        <a href="/project.html">Новый проект</a>
+      </nav>
     </div>
+  </header>
 
-    <h2>Охват MVP</h2>
-    <p class="lead">
-      Этап 1 дорожной карты: климат + материалы + предварительная оценка стоимости.
-      Геология, сейсмика, BIM-интеграция и полный анализ рисков — в следующих фазах.
-    </p>
+  <main class="page">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div>
+        <p class="eyebrow">MVP · климат · материалы · стоимость владения</p>
+        <h1 id="hero-heading">Обоснованная<br /><span class="dim">архитектура.</span></h1>
+        <p class="lead">
+          Введите координаты участка — система соберёт климатический паспорт площадки,
+          подберёт конструктивные решения и посчитает стоимость владения зданием
+          на весь срок службы.
+        </p>
+        <div class="actions">
+          <a class="btn" href="/project.html">Запустить анализ <span class="arrow">→</span></a>
+          <a class="btn btn-ghost" href="/projects.html">Открыть проекты</a>
+        </div>
+      </div>
+
+      <aside class="hero-spec" aria-label="Характеристики движка">
+        <dl>
+          <div>
+            <dt>Источник климата</dt>
+            <dd>Open-Meteo, суточный архив</dd>
+          </div>
+          <div>
+            <dt>Сценарии</dt>
+            <dd>Эконом / Оптимальный / Премиум</dd>
+          </div>
+          <div>
+            <dt>Горизонт расчёта</dt>
+            <dd>Срок службы здания</dd>
+          </div>
+          <div>
+            <dt>Рекомендация</dt>
+            <dd>Мин. LCC в рамках бюджета</dd>
+          </div>
+        </dl>
+      </aside>
+    </section>
+
+    <section aria-labelledby="how-heading">
+      <div class="section-head">
+        <p class="eyebrow">Как это работает</p>
+        <h2 id="how-heading">От координат до сметы</h2>
+        <p class="sub">
+          Каждый шаг опирается на предыдущий: климат задаёт требования к конструкциям,
+          конструкции — стоимость строительства и эксплуатации.
+        </p>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="num">01</span>
+          <h3>Паспорт площадки</h3>
+          <p>Градусо-сутки отопления, циклы замораживания, глубина промерзания, ветровая и снеговая нагрузка.</p>
+        </li>
+        <li class="step">
+          <span class="num">02</span>
+          <h3>Отсев решений</h3>
+          <p>Для каждого элемента отбрасываются варианты, не проходящие по климату площадки.</p>
+        </li>
+        <li class="step">
+          <span class="num">03</span>
+          <h3>Стоимость владения</h3>
+          <p>Строительство, отопление, обслуживание и замены компонентов по их сроку службы.</p>
+        </li>
+        <li class="step">
+          <span class="num">04</span>
+          <h3>Три сценария</h3>
+          <p>Со спецификацией, кривой накопленных затрат и точками окупаемости.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="scope-heading">
+      <div class="section-head">
+        <p class="eyebrow">Границы прототипа</p>
+        <h2 id="scope-heading">Что считается, а что нет</h2>
+      </div>
+      <div class="factor-grid">
+        <article class="factor" data-severity="norm">
+          <span class="badge norm">В работе</span>
+          <span class="label">Реализовано</span>
+          <p class="note">Климатический паспорт, подбор материалов, LCC, пояснительная записка.</p>
+        </article>
+        <article class="factor" data-severity="attention">
+          <span class="badge attention">Фаза 2</span>
+          <span class="label">Не учитывается</span>
+          <p class="note">Геология, сейсмика, уровень грунтовых вод — требуется отчёт ИГИ.</p>
+        </article>
+        <article class="factor" data-severity="attention">
+          <span class="badge attention">Фаза 2</span>
+          <span class="label">Стоимости</span>
+          <p class="note">Удельные показатели модельные, без привязки к региональной сметной базе.</p>
+        </article>
+        <article class="factor" data-severity="critical">
+          <span class="badge critical">Ограничение</span>
+          <span class="label">Ответственность</span>
+          <p class="note">Инструмент поддержки решений. Не заменяет проект лицензированного инженера.</p>
+        </article>
+      </div>
+    </section>
   </main>
-  <footer>
-    КОНТЕКСТ · система обоснованного проектирования (MVP-прототип)
+
+  <footer class="site-footer">
+    <div class="inner">
+      <span>КОНТЕКСТ · система обоснованного проектирования</span>
+      <span>MVP-прототип</span>
+    </div>
   </footer>
 </body>
 </html>
