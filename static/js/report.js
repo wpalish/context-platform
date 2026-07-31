@@ -5,6 +5,7 @@ const reportEl = document.getElementById("report");
 const mln = (n) => (n / 1e6).toFixed(1);
 const num = (n) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 const SEVERITY_LABEL = { norm: "Норма", attention: "Внимание", critical: "Критично" };
+const CHECK_STATUS = { pass: "Соответствует", fail: "Нарушение", not_evaluated: "Не оценено" };
 
 /** Project names are user input and land in innerHTML. */
 function esc(text) {
@@ -62,7 +63,8 @@ function render(report) {
       <table>
         <tbody>
           <tr><td>Климатическая зона (оценка)</td><td class="num mono">${p.climate_zone_estimate}</td></tr>
-          <tr><td>Градусо-сутки отопительного периода</td><td class="num mono">${num(p.heating_degree_days)} °C·сут</td></tr>
+          <tr><td>ГСОП (СП 50.13330)</td><td class="num mono">${num(p.gsop)} °C·сут</td></tr>
+          <tr><td>Отопительный период</td><td class="num mono">${p.heating_period_days} сут при ${p.heating_period_mean_temp}°C</td></tr>
           <tr><td>Циклы замораживания-оттаивания</td><td class="num mono">${p.freeze_thaw_cycles} в год</td></tr>
           <tr><td>Расчётная глубина промерзания</td><td class="num mono">${p.frost_depth_m} м</td></tr>
           <tr><td>Ветровая нагрузка (динамическое давление)</td><td class="num mono">${p.wind_load_kpa} кПа</td></tr>
@@ -129,10 +131,41 @@ function render(report) {
       </table>
     </div>
 
-    <h2>6. Окупаемость</h2>
+    <h2>6. Проверка нормативов — ${pick.label}</h2>
+    <p>
+      Соответствует: ${pick.compliance_summary.passed} ·
+      нарушений: ${pick.compliance_summary.failed} ·
+      не оценено: ${pick.compliance_summary.not_evaluated} из ${pick.compliance_summary.total}.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">Код</th><th scope="col">Проверка</th><th scope="col">Статус</th><th scope="col">Требование</th><th scope="col">Фактически</th><th scope="col">Основание</th></tr></thead>
+        <tbody>
+          ${pick.compliance
+            .map(
+              (c) => `<tr>
+                <td class="mono">${c.code}</td>
+                <td><span class="row-label">${c.title}</span></td>
+                <td>${CHECK_STATUS[c.status] || c.status}</td>
+                <td class="mono">${c.requirement}</td>
+                <td class="mono">${c.actual}</td>
+                <td>${c.source}</td>
+              </tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+    <p class="disclaimer">
+      Пункты со статусом «не оценено» не проверялись: для них требуются планировки,
+      генплан или отчёт инженерных изысканий. Их нельзя считать выполненными.
+      Ссылки на своды правил подлежат сверке с действующей редакцией.
+    </p>
+
+    <h2>7. Окупаемость</h2>
     <ul class="explanation">${s.break_even.map((b) => `<li>${b.note}</li>`).join("")}</ul>
 
-    <h2>7. График замен — ${pick.label}</h2>
+    <h2>8. График замен — ${pick.label}</h2>
     ${
       pick.replacement_events.length
         ? `<div class="table-scroll"><table>
@@ -144,7 +177,7 @@ function render(report) {
         : `<p>За рассматриваемый период замены компонентов не требуются.</p>`
     }
 
-    <h2>8. Ограничения расчёта</h2>
+    <h2>9. Ограничения расчёта</h2>
     <ul class="explanation">
       <li>Климатические данные — суточный архив Open-Meteo за 2023 год по координатам участка, не многолетние нормы.</li>
       <li>Геология, сейсмика и уровень грунтовых вод не учитываются — требуется отчёт инженерно-геологических изысканий.</li>

@@ -7,18 +7,27 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from app import db
-from app.climate import fetch_climate, snow_load_kpa, wind_load_kpa
+from app.climate import (
+    CLIMATE_SCHEMA_VERSION,
+    fetch_climate,
+    snow_load_kpa,
+    wind_load_kpa,
+)
+from app.compliance import run_checks, summarize
 from app.lcc import calculate_scenario_cost, find_break_even
 from app.materials import (
+    FOUNDATION_LABELS,
     TIER_LABELS,
     TIERS,
     build_scenario_materials,
+    foundation_kind,
     frost_depth_m,
     thermal_profile,
 )
 from app.models import (
     BreakEven,
     ClimateFactor,
+    ComplianceSummary,
     Passport,
     Project,
     ProjectCreate,
@@ -42,7 +51,9 @@ def _load_project(project_id: int) -> dict:
 
 def _load_climate(project_id: int, lat: float, lon: float) -> dict:
     cached = db.get_cached_climate(project_id)
-    if cached:
+    # A payload written by an older schema lacks fields the compliance checks
+    # depend on, so it is refetched rather than read with defaults.
+    if cached and cached.get("schema_version") == CLIMATE_SCHEMA_VERSION:
         return cached
     try:
         climate = fetch_climate(lat, lon)
@@ -72,11 +83,15 @@ def _build_factors(climate: dict) -> list[ClimateFactor]:
             note=f"{climate['freeze_thaw_cycles']} циклов замораживания-оттаивания в год",
         ),
         ClimateFactor(
-            key="hdd",
-            label="Градусо-сутки отопления",
-            value=f"{climate['heating_degree_days']:.0f} °C·сут",
-            severity="attention" if climate["heating_degree_days"] >= 5000 else "norm",
-            note="База 18°C — определяет годовую потребность в отоплении",
+            key="gsop",
+            label="ГСОП",
+            value=f"{climate.get('gsop', 0):.0f} °C·сут",
+            severity="attention" if climate.get("gsop", 0) >= 6000 else "norm",
+            note=(
+                f"Отопительный период {climate.get('heating_period_days', 0)} сут "
+                f"при средней {climate.get('heating_period_mean_temp')}°C — "
+                "определяет нормируемое сопротивление теплопередаче"
+            ),
         ),
     ]
     if climate.get("wind_max_ms"):
@@ -119,6 +134,9 @@ def _build_passport(row: dict, climate: dict) -> Passport:
         climate_zone_estimate=_estimate_climate_zone(climate["temp_min"]),
         freeze_thaw_cycles=climate["freeze_thaw_cycles"],
         heating_degree_days=climate["heating_degree_days"],
+        gsop=climate.get("gsop", 0.0),
+        heating_period_days=climate.get("heating_period_days", 0),
+        heating_period_mean_temp=climate.get("heating_period_mean_temp"),
         frost_depth_m=frost_depth_m(climate["temp_min"]),
         wind_load_kpa=wind_load_kpa(climate.get("wind_max_ms")),
         snow_load_kpa=snow_load_kpa(climate.get("winter_precip_mm", 0.0)),
@@ -138,12 +156,14 @@ def _build_scenarios(row: dict, climate: dict) -> ScenariosResponse:
             tier=tier,
             area_m2=row["area_m2"],
             horizon_years=horizon,
-            insulation_mm=thermal["insulation_mm"],
-            insulation_lambda=thermal["insulation_lambda"],
+            r_wall=thermal["r_wall"],
             heat_recovery=thermal["heat_recovery"],
             hdd=climate["heating_degree_days"],
         )
         fits_budget = cost["construction_cost"] <= budget
+
+        kind = foundation_kind(tier, frost_depth_m(climate["temp_min"]))
+        checks = run_checks(climate, thermal, kind, FOUNDATION_LABELS[kind])
         explanation.append(
             f"Годовое потребление на отопление — {cost['annual_heating_kwh']:,.0f} кВт·ч "
             f"(U={cost['u_value']} Вт/(м²·К))".replace(",", " ")
@@ -156,6 +176,8 @@ def _build_scenarios(row: dict, climate: dict) -> ScenariosResponse:
                 fits_budget=fits_budget,
                 materials=materials,
                 explanation=explanation,
+                compliance=checks,
+                compliance_summary=ComplianceSummary(**summarize(checks)),
                 **{
                     k: cost[k]
                     for k in (

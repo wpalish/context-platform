@@ -627,6 +627,86 @@ table.mini td:last-child { text-align: right; color: var(--ink-1); }
 }
 
 /* ============================================================
+   compliance checklist
+   ============================================================ */
+
+.badge.muted { color: var(--ink-3); background: var(--surface-2); }
+
+#compliance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+.check {
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.check[data-status="pass"] { border-left-color: var(--ok); }
+.check[data-status="fail"] { border-left-color: var(--critical); }
+/* Unevaluated checks stay visually quiet but must never read as passing. */
+.check[data-status="not_evaluated"] { border-left-color: var(--rule-strong); }
+
+.check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.check-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  letter-spacing: 0.12em;
+  color: var(--ink-3);
+}
+
+.check-title { font-size: var(--text-base); letter-spacing: -0.01em; }
+
+.check-body { margin: 0; display: grid; gap: var(--space-2); }
+.check-body > div { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-3); }
+
+.check-body dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.check-body dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-1);
+}
+
+.check-note { font-size: var(--text-sm); color: var(--ink-2); }
+
+.check-source {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--ink-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+}
+
+.disclaimer {
+  margin-top: var(--space-4);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--warn);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  max-width: var(--measure);
+}
+
+/* ============================================================
    chart
    ============================================================ */
 

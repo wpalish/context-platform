@@ -29,10 +29,31 @@ class Passport(BaseModel):
     climate_zone_estimate: str
     freeze_thaw_cycles: int
     heating_degree_days: float
+    gsop: float
+    heating_period_days: int
+    heating_period_mean_temp: Optional[float]
     frost_depth_m: float
     wind_load_kpa: float
     snow_load_kpa: float
     factors: List[ClimateFactor]
+
+
+class ComplianceCheck(BaseModel):
+    code: str
+    title: str
+    source: str
+    status: str  # pass | fail | not_evaluated
+    requirement: str
+    actual: str
+    note: str
+
+
+class ComplianceSummary(BaseModel):
+    passed: int
+    failed: int
+    not_evaluated: int
+    total: int
+    verdict: str
 
 
 class MaterialSpec(BaseModel):
@@ -77,6 +98,8 @@ class Scenario(BaseModel):
     breakdown: List[CostBreakdownItem]
     replacement_events: List[ReplacementEvent]
     cumulative: List[CumulativePoint]
+    compliance: List[ComplianceCheck]
+    compliance_summary: ComplianceSummary
 
 
 class BreakEven(BaseModel):

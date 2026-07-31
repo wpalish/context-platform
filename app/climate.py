@@ -4,11 +4,22 @@ import httpx
 
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 
+# Bump whenever summarize_daily gains or changes a field. Cached payloads from
+# an older version are discarded rather than read with missing keys — a stale
+# payload without ГСОП would otherwise yield a lenient normative requirement
+# and a "соответствует" verdict that was never actually checked.
+CLIMATE_SCHEMA_VERSION = 2
+
 # Use the last full calendar year as a proxy for "typical" climate normals.
 CLIMATE_YEAR_START = "2023-01-01"
 CLIMATE_YEAR_END = "2023-12-31"
 
 HEATING_BASE_TEMP_C = 18.0
+
+# ГСОП per СП 50.13330: the heating period is the run of days at or below
+# +8 °C (residential), and the internal design temperature is +20 °C.
+HEATING_PERIOD_THRESHOLD_C = 8.0
+INTERNAL_DESIGN_TEMP_C = 20.0
 # 1 mm of water column = 1 kg/m2 = 0.00981 kPa
 MM_WATER_TO_KPA = 0.00981
 # Fraction of winter precipitation retained as snow cover on a roof.
@@ -62,6 +73,20 @@ def summarize_daily(daily: dict) -> dict:
         max(0.0, HEATING_BASE_TEMP_C - t) for t in t_mean
     )
 
+    # ГСОП is a different figure from the base-18 degree days above: it is
+    # defined only over the heating period and against the indoor design
+    # temperature. Normative thermal requirements are derived from it.
+    heating_period = [t for t in t_mean if t <= HEATING_PERIOD_THRESHOLD_C]
+    heating_period_days = len(heating_period)
+    heating_period_mean_temp = (
+        sum(heating_period) / heating_period_days if heating_period_days else None
+    )
+    gsop = (
+        (INTERNAL_DESIGN_TEMP_C - heating_period_mean_temp) * heating_period_days
+        if heating_period_days
+        else 0.0
+    )
+
     # Snow that falls on sub-zero days accumulates; used to estimate roof load.
     winter_precip_mm = sum(
         p for t, p in zip(t_mean, precip) if t < 0
@@ -70,6 +95,7 @@ def summarize_daily(daily: dict) -> dict:
     wind_max_ms = (max(wind) / 3.6) if wind else None
 
     return {
+        "schema_version": CLIMATE_SCHEMA_VERSION,
         "temp_min": min(t_min),
         "temp_max": max(t_max),
         "temp_mean_annual": sum(t_mean) / len(t_mean) if t_mean else None,
@@ -79,6 +105,11 @@ def summarize_daily(daily: dict) -> dict:
         "humidity_mean_pct": sum(humidity) / len(humidity) if humidity else None,
         "freeze_thaw_cycles": freeze_thaw_cycles,
         "heating_degree_days": round(heating_degree_days, 1),
+        "heating_period_days": heating_period_days,
+        "heating_period_mean_temp": (
+            round(heating_period_mean_temp, 1) if heating_period_mean_temp is not None else None
+        ),
+        "gsop": round(gsop, 1),
     }
 
 

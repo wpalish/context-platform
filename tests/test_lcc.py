@@ -13,25 +13,27 @@ ASTANA_HDD = 6000.0
 AREA = 1840.0
 
 
-def _cost(tier, insulation_mm, lam, recovery, years=30, hdd=ASTANA_HDD):
-    return calculate_scenario_cost(tier, AREA, years, insulation_mm, lam, recovery, hdd)
+def _cost(tier, r_wall, recovery, years=30, hdd=ASTANA_HDD):
+    return calculate_scenario_cost(tier, AREA, years, r_wall, recovery, hdd)
 
 
-ECONOMY = dict(tier="economy", insulation_mm=180, lam=0.04, recovery=0.0)
-OPTIMAL = dict(tier="optimal", insulation_mm=200, lam=0.04, recovery=0.65)
-PREMIUM = dict(tier="premium", insulation_mm=240, lam=0.023, recovery=0.82)
+# R values as produced by materials.thermal_profile for the Astana climate.
+ECONOMY = dict(tier="economy", r_wall=7.98, recovery=0.0)
+OPTIMAL = dict(tier="optimal", r_wall=5.25, recovery=0.65)
+PREMIUM = dict(tier="premium", r_wall=10.68, recovery=0.82)
 
 
 def test_premium_construction_cost_higher_than_economy():
     assert construction_cost("premium", AREA) > construction_cost("optimal", AREA) > construction_cost("economy", AREA)
 
 
-def test_thicker_insulation_lowers_u_value():
-    assert envelope_u_value("optimal", 300, 0.04) < envelope_u_value("optimal", 100, 0.04)
+def test_higher_resistance_lowers_u_value():
+    assert envelope_u_value(8.0) < envelope_u_value(3.0)
 
 
-def test_pir_beats_mineral_wool_at_equal_thickness():
-    assert envelope_u_value("premium", 200, 0.023) < envelope_u_value("premium", 200, 0.04)
+def test_zero_resistance_is_rejected():
+    with pytest.raises(ValueError):
+        envelope_u_value(0)
 
 
 def test_heat_recovery_reduces_heating_demand():

@@ -6,15 +6,11 @@ ENERGY_PRICE_RUB_PER_KWH = 3.0
 AIR_CHANGES_PER_HOUR = 0.5
 CEILING_HEIGHT_M = 3.0
 ENVELOPE_TO_FLOOR_RATIO = 1.15
-SURFACE_RESISTANCE = 0.15  # m2*K/W, combined internal/external surface film
 VENT_HEAT_CAPACITY = 0.34  # Wh/(m3*K) for air
 
 TIER_ENERGY_CLASS = {"economy": "C", "optimal": "B", "premium": "A+"}
 # Annual upkeep per m2 of floor area — cheaper envelopes need more attention.
 TIER_MAINTENANCE_RUB_M2_YEAR = {"economy": 550.0, "optimal": 380.0, "premium": 300.0}
-# Thermal resistance of the loadbearing layer itself (aerated concrete insulates,
-# monolithic reinforced concrete effectively does not).
-TIER_STRUCTURE_R = {"economy": 3.33, "optimal": 0.10, "premium": 0.10}
 
 
 @dataclass(frozen=True)
@@ -56,13 +52,11 @@ TIER_COMPONENTS: dict[str, list[Component]] = {
 }
 
 
-def envelope_u_value(tier: str, insulation_mm: int, insulation_lambda: float) -> float:
-    r_total = (
-        TIER_STRUCTURE_R[tier]
-        + (insulation_mm / 1000) / insulation_lambda
-        + SURFACE_RESISTANCE
-    )
-    return 1 / r_total
+def envelope_u_value(r_wall: float) -> float:
+    """Heat transfer coefficient of the wall build-up, W/(m²·K)."""
+    if r_wall <= 0:
+        raise ValueError("Wall thermal resistance must be positive")
+    return 1 / r_wall
 
 
 def annual_heating_kwh(
@@ -110,12 +104,11 @@ def calculate_scenario_cost(
     tier: str,
     area_m2: float,
     horizon_years: int,
-    insulation_mm: int,
-    insulation_lambda: float,
+    r_wall: float,
     heat_recovery: float,
     hdd: float,
 ) -> dict:
-    u_value = envelope_u_value(tier, insulation_mm, insulation_lambda)
+    u_value = envelope_u_value(r_wall)
     heating_kwh = annual_heating_kwh(area_m2, hdd, u_value, heat_recovery)
     annual_heating_cost = heating_kwh * ENERGY_PRICE_RUB_PER_KWH
     annual_maintenance_cost = TIER_MAINTENANCE_RUB_M2_YEAR[tier] * area_m2

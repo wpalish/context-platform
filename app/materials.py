@@ -8,6 +8,12 @@ TIER_LABELS = {"economy": "Эконом", "optimal": "Оптимальный", "
 LAMBDA_MINERAL_WOOL = 0.04
 LAMBDA_PIR = 0.023
 
+# Combined internal/external surface film resistance, m²·K/W.
+SURFACE_RESISTANCE = 0.15
+# Thermal resistance of the loadbearing layer itself: aerated concrete
+# insulates, monolithic reinforced concrete effectively does not.
+TIER_STRUCTURE_R = {"economy": 3.33, "optimal": 0.10, "premium": 0.10}
+
 WIND_REINFORCEMENT_MS = 30.0
 HUMIDITY_CORROSION_PCT = 65.0
 
@@ -40,14 +46,34 @@ def _wall_material(tier: str) -> str:
     }[tier]
 
 
-def _window_spec(temp_min: float, tier: str) -> str:
-    """Glazing scales with both climate severity and tier budget."""
+def _window(temp_min: float, tier: str) -> tuple[str, float]:
+    """Glazing scales with both climate severity and tier budget.
+
+    Returns the specification and its reduced thermal resistance in m²·K/W.
+
+    These R values feed a normative verdict, so their provenance matters: they
+    are typical manufacturer-declared figures for the given glazing unit, not
+    values certified for a specific product. A real deployment must take them
+    from the supplier's declaration for the window actually specified.
+    """
     cold = temp_min <= -25
     if tier == "premium":
-        return "Триплекс + тройной стеклопакет Low-E, заполнение аргоном" if cold else "Триплекс + тройной стеклопакет Low-E"
+        return (
+            ("Триплекс + тройной стеклопакет Low-E, заполнение аргоном", 0.85)
+            if cold
+            else ("Триплекс + тройной стеклопакет Low-E", 0.80)
+        )
     if tier == "optimal":
-        return "Тройной стеклопакет Low-E, аргон" if cold else "Двухкамерный стеклопакет Low-E, аргон"
-    return "Двухкамерный стеклопакет Low-E" if cold else "Двухкамерный стеклопакет"
+        return (
+            ("Тройной стеклопакет Low-E, аргон", 0.75)
+            if cold
+            else ("Двухкамерный стеклопакет Low-E, аргон", 0.60)
+        )
+    return (
+        ("Двухкамерный стеклопакет Low-E", 0.55)
+        if cold
+        else ("Двухкамерный стеклопакет", 0.45)
+    )
 
 
 def _facade_spec(tier: str, reinforced: bool) -> str:
@@ -80,13 +106,34 @@ def _engineering_spec(tier: str) -> str:
     }[tier]
 
 
+SHALLOW_STRIP = "shallow_strip"
+PILE_RAFT = "pile_raft"
+SLAB_PILE = "slab_pile"
+
+FOUNDATION_LABELS = {
+    SHALLOW_STRIP: "Мелкозаглублённый ленточный (МЗЛФ)",
+    PILE_RAFT: "Свайно-ростверковый",
+    SLAB_PILE: "Монолитная плита + сваи",
+}
+
+DEEP_FROST_M = 1.5
+
+
+def foundation_kind(tier: str, frost_depth: float) -> str:
+    """Structural kind rather than a label.
+
+    Compliance keys off this value, so renaming a display string must not be
+    able to change a normative verdict.
+    """
+    if tier == "premium":
+        return SLAB_PILE
+    if tier == "optimal" or frost_depth >= DEEP_FROST_M:
+        return PILE_RAFT
+    return SHALLOW_STRIP
+
+
 def _foundation_spec(tier: str, frost_depth_m: float) -> str:
-    deep = frost_depth_m >= 1.5
-    if tier == "economy":
-        return "Свайно-ростверковый" if deep else "Мелкозаглублённый ленточный (МЗЛФ)"
-    if tier == "optimal":
-        return "Свайно-ростверковый"
-    return "Монолитная плита + сваи"
+    return FOUNDATION_LABELS[foundation_kind(tier, frost_depth_m)]
 
 
 def frost_depth_m(temp_min: float) -> float:
@@ -113,13 +160,23 @@ def _corrosion_class(humidity_mean_pct: float | None) -> str | None:
 
 
 def thermal_profile(climate: dict, tier: str) -> dict:
-    """Thermal inputs the LCC model needs, derived from climate and tier."""
+    """Thermal properties of the envelope, consumed by both LCC and compliance."""
     insulation_mm = _insulation_thickness_mm(climate["temp_min"], tier)
-    _, lam = _insulation_material(tier)
+    insulation_name, lam = _insulation_material(tier)
+    r_insulation = (insulation_mm / 1000) / lam
+    r_structure = TIER_STRUCTURE_R[tier]
+    window_spec, r_window = _window(climate["temp_min"], tier)
+
     return {
         "insulation_mm": insulation_mm,
+        "insulation_name": insulation_name,
         "insulation_lambda": lam,
         "heat_recovery": TIER_HEAT_RECOVERY[tier],
+        "r_structure": round(r_structure, 3),
+        "r_insulation": round(r_insulation, 3),
+        "r_wall": round(r_structure + r_insulation + SURFACE_RESISTANCE, 3),
+        "r_window": r_window,
+        "window_spec": window_spec,
     }
 
 
@@ -132,7 +189,7 @@ def build_scenario_materials(climate: dict, tier: str) -> tuple[list[MaterialSpe
     insulation_name, insulation_lambda = _insulation_material(tier)
     r_insulation = (insulation_mm / 1000) / insulation_lambda
     wall = _wall_material(tier)
-    window = _window_spec(temp_min, tier)
+    window, r_window = _window(temp_min, tier)
     reinforced = _needs_wind_reinforcement(wind_max_ms)
     corrosion = _corrosion_class(humidity)
     frost = frost_depth_m(temp_min)
@@ -156,7 +213,7 @@ def build_scenario_materials(climate: dict, tier: str) -> tuple[list[MaterialSpe
         MaterialSpec(
             element="Окна",
             choice=window,
-            reason="Подбор по минимальной температуре и целевому классу энергоэффективности",
+            reason=f"Приведённое сопротивление теплопередаче R={r_window} м²·К/Вт при t_min={temp_min:.1f}°C",
         ),
         MaterialSpec(
             element="Фасад",

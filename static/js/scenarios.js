@@ -39,6 +39,7 @@ function render(data) {
 
   renderRecommendation(data);
   renderCards(data);
+  renderCompliance(data);
   document.getElementById("chart").innerHTML = buildChart(data);
   document.getElementById("break-even").innerHTML = data.break_even
     .map((b) => `<li>${b.note}</li>`)
@@ -93,6 +94,50 @@ function renderCards(data) {
     </article>`
     )
     .join("");
+}
+
+const CHECK_STATUS = {
+  pass: { label: "Соответствует", badge: "norm" },
+  fail: { label: "Нарушение", badge: "critical" },
+  not_evaluated: { label: "Не оценено", badge: "muted" },
+};
+
+function renderCompliance(data) {
+  const pick = data.scenarios.find((s) => s.tier === data.recommended_tier);
+  const s = pick.compliance_summary;
+
+  document.getElementById("compliance-sub").textContent =
+    `Сценарий «${pick.label}» · ${s.passed} соответствует · ${s.failed} нарушений · ${s.not_evaluated} не оценено`;
+
+  // Failures first: an engineer needs the blockers, not an alphabetical list.
+  const order = { fail: 0, pass: 1, not_evaluated: 2 };
+  const sorted = [...pick.compliance].sort((a, b) => order[a.status] - order[b.status]);
+
+  document.getElementById("compliance").innerHTML = sorted
+    .map((c) => {
+      const meta = CHECK_STATUS[c.status] || CHECK_STATUS.not_evaluated;
+      return `
+      <article class="check" data-status="${c.status}">
+        <div class="check-head">
+          <span class="check-code">${c.code}</span>
+          <span class="badge ${meta.badge}">${meta.label}</span>
+        </div>
+        <h3 class="check-title">${c.title}</h3>
+        <dl class="check-body">
+          <div><dt>Требование</dt><dd>${c.requirement}</dd></div>
+          <div><dt>Фактически</dt><dd>${c.actual}</dd></div>
+        </dl>
+        <p class="check-note">${c.note}</p>
+        <p class="check-source">${c.source}</p>
+      </article>`;
+    })
+    .join("");
+
+  document.getElementById("compliance-note").textContent =
+    "Проверяются только требования, выводимые из рассчитанных данных. Пункты со статусом " +
+    "«не оценено» требуют планировок, генплана или отчёта изысканий — они не проверены и не " +
+    "могут считаться выполненными. Ссылки на своды правил приведены для ориентира и подлежат " +
+    "сверке с действующей редакцией.";
 }
 
 function buildChart(data) {
